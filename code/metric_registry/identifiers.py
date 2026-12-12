@@ -43,6 +43,14 @@ _ROLE_FIELDS_V2: dict[str, tuple[str, ...]] = {
 _ROLE_FIELDS_BY_VERSION = {1: _ROLE_FIELDS_V1, IDENTITY_FORMAT_VERSION: _ROLE_FIELDS_V2}
 
 
+def _validate_identity_format_version(identity_format_version: Any) -> None:
+    if (
+        type(identity_format_version) is not int
+        or identity_format_version not in SUPPORTED_IDENTITY_FORMAT_VERSIONS
+    ):
+        raise ValueError("Identity format version must be a supported integer")
+
+
 def identity_format_version_from_id(metric_spec_id: str) -> int:
     """Read the identity format namespace from a stable metric ID."""
     if re.fullmatch(r"ms-v2-[a-z_]+-[0-9a-f]{64}", metric_spec_id):
@@ -75,8 +83,7 @@ def metric_identity(
     `specification_version` and registry release. V1 remains available to
     reproduce legacy `ms-{role}-...` identifiers; new IDs use V2 by default.
     """
-    if identity_format_version not in SUPPORTED_IDENTITY_FORMAT_VERSIONS:
-        raise ValueError(f"Unsupported identity format version: {identity_format_version!r}")
+    _validate_identity_format_version(identity_format_version)
     role = _plain(payload.get("metric_role"))
     role_fields = _ROLE_FIELDS_BY_VERSION[identity_format_version]
     if role not in role_fields:
@@ -97,6 +104,7 @@ def generate_metric_spec_id(
     identity_format_version: int = IDENTITY_FORMAT_VERSION,
 ) -> str:
     """Generate a deterministic SHA-256 ID from canonical structured identity."""
+    _validate_identity_format_version(identity_format_version)
     document = metric_identity(payload, identity_format_version=identity_format_version)
     canonical = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()

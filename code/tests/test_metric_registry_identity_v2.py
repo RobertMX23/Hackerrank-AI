@@ -29,6 +29,28 @@ from test_metric_registry import _registry_with, _sample_registry_dicts  # noqa:
 FIXTURE = ROOT / "code/metric_registry/fixtures/registry-v1.0.0.json"
 
 
+@pytest.mark.parametrize("version", [1, 2])
+def test_identity_entry_points_accept_supported_integer_versions(version):
+    spec = _sample_registry_dicts()[1]
+    identity = metric_identity(spec, identity_format_version=version)
+    metric_id = generate_metric_spec_id(spec, identity_format_version=version)
+
+    assert identity["identity_format_version"] == version
+    assert identity_format_version_from_id(metric_id) == version
+
+
+@pytest.mark.parametrize(
+    "version",
+    [True, False, 1.0, 2.0, "1", "2", 0, 3],
+    ids=["true", "false", "float-one", "float-two", "string-one", "string-two", "zero", "three"],
+)
+@pytest.mark.parametrize("identity_function", [metric_identity, generate_metric_spec_id])
+def test_identity_entry_points_reject_non_integer_or_unsupported_versions(version, identity_function):
+    spec = _sample_registry_dicts()[1]
+    with pytest.raises(ValueError, match="Identity format version must be a supported integer"):
+        identity_function(spec, identity_format_version=version)
+
+
 def test_v2_identity_version_and_utf8_canonicalization_are_explicit_and_stable():
     spec = _sample_registry_dicts()[1]
     spec["secondary_metric"] = "café click share – π cohort"
