@@ -1,5 +1,7 @@
 from evidence.cutoff import classify_report, delivery_is_historical
 from evidence.models import EvidenceStatus
+from evidence.repository import Repository
+from pathlib import Path
 
 
 def test_published_after_cutoff_is_pending():
@@ -27,3 +29,15 @@ def test_malformed_dates_are_unavailable():
     status, _ = classify_report(reported_on="not-a-date", settles_on=None, as_of="2026-06-05")
     assert status is EvidenceStatus.UNAVAILABLE
     assert delivery_is_historical("2026-06-06", "2026-06-05")[0] is False
+
+
+def test_brief_utf8_preserves_apostrophe_and_punctuation(tmp_path):
+    import shutil
+    (tmp_path / "dataset" / "campaign_briefs").mkdir(parents=True)
+    (tmp_path / "dataset").mkdir(exist_ok=True)
+    (tmp_path / "dataset" / "marketing_requests.csv").write_text("case_id,campaign_id\n", encoding="utf-8")
+    source = "# Client’s “holiday” campaign — café\n- **Campaign ID** `campaign_01`\n"
+    (tmp_path / "dataset" / "campaign_briefs" / "sample.md").write_text(source, encoding="utf-8")
+    loaded = Repository(tmp_path).briefs["campaign_01"]["text"]
+    assert loaded == source
+    assert "Client’s “holiday” campaign — café" in loaded

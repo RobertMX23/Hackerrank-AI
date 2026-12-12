@@ -57,6 +57,7 @@ class CaseEvidencePackage:
     video_segments: list[EvidenceRecord]
     evidence_references: list[EvidenceReference]
     warnings: list[str] = field(default_factory=list)
+    request_budget_usd: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         def convert(obj: Any) -> Any:

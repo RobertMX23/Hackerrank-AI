@@ -1,9 +1,21 @@
 from __future__ import annotations
 
 import csv
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
+
+
+class RetrievalError(RuntimeError):
+    """A required database or query could not be read."""
+
+
+class MissingDatabaseError(RetrievalError): pass
+class MissingTableError(RetrievalError): pass
+class QueryExecutionError(RetrievalError): pass
 
 
 class Repository:
@@ -22,6 +34,13 @@ class Repository:
         self.dataset = self.root / "dataset"
         with (self.dataset / "marketing_requests.csv").open(encoding="utf-8-sig", newline="") as f:
             self.requests = {r["case_id"]: r for r in csv.DictReader(f)}
+        # Worked-example requests share the same evidence stores but are not part
+        # of the scored request file. Include them as retrieval inputs for audits.
+        sample_path = self.dataset / "sample_marketing_requests.csv"
+        if sample_path.exists():
+            with sample_path.open(encoding="utf-8-sig", newline="") as f:
+                for row in csv.DictReader(f):
+                    self.requests.setdefault(row["case_id"], row)
         self.briefs = self._load_briefs()
         self._columns: dict[str, set[str]] = {}
 
@@ -36,16 +55,34 @@ class Repository:
         return result
 
     def _connect(self, key: str) -> sqlite3.Connection:
+        if key not in self.DB_FILES:
+            raise ValueError(f"Unknown database key: {key}")
         path = (self.dataset / self.DB_FILES[key]).resolve()
         if self.dataset.resolve() not in path.parents:
             raise ValueError("Database path escaped dataset root")
-        return sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        if not path.is_file():
+            raise MissingDatabaseError(f"Required database is missing: {path}")
+        try:
+            con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+            table = self.TABLES[key]
+            if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                con.close()
+                raise MissingTableError(f"Required table {table!r} is missing from {path.name}")
+            return con
+        except RetrievalError:
+            raise
+        except sqlite3.Error as exc:
+            raise RetrievalError(f"Cannot open {path.name}: {exc}") from exc
 
     def _query(self, key: str, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
         con = self._connect(key)
         con.row_factory = sqlite3.Row
         try:
-            return [dict(row) for row in con.execute(sql, params)]
+            result = [dict(row) for row in con.execute(sql, params)]
+            logger.debug("retrieval database=%s rows=%d sql=%s", key, len(result), sql.split()[0:3])
+            return result
+        except sqlite3.Error as exc:
+            raise QueryExecutionError(f"Query failed in {self.DB_FILES[key]}: {exc}; SQL={sql!r}") from exc
         finally:
             con.close()
 
@@ -56,15 +93,19 @@ class Repository:
         return self._columns[key]
 
     def scopes_by_case(self, case_id: str) -> list[dict[str, Any]]:
+        if not case_id or not isinstance(case_id, str): raise ValueError("case_id must be a non-empty string")
         return self._query("scopes", "SELECT * FROM case_scopes WHERE case_id=? ORDER BY scope_id", (case_id,))
 
     def deliveries_by_scope(self, scope_id: str) -> list[dict[str, Any]]:
+        if not scope_id or not isinstance(scope_id, str): raise ValueError("scope_id must be a non-empty string")
         return self._query("deliveries", "SELECT * FROM delivery_report WHERE scope_id=? ORDER BY delivery_date, delivery_id", (scope_id,))
 
     def ads_by_ids(self, ad_ids: list[str]) -> list[dict[str, Any]]:
         return self._query("ads", "SELECT * FROM ads WHERE ad_id IN (" + ",".join("?" for _ in ad_ids) + ") ORDER BY ad_id", tuple(ad_ids)) if ad_ids else []
 
     def records_by_delivery(self, key: str, delivery_id: str) -> list[dict[str, Any]]:
+        if key not in {"outcomes", "secondary", "video"}: raise ValueError(f"Unsupported report family: {key}")
+        if not delivery_id or not isinstance(delivery_id, str): raise ValueError("delivery_id must be a non-empty string")
         table = self.TABLES[key]
         return self._query(key, f'SELECT * FROM "{table}" WHERE delivery_id=? ORDER BY 1', (delivery_id,))
 
