@@ -295,6 +295,44 @@ def test_sample_vertical_slice_retrieves_real_case_and_emits_valid_row():
     assert Decimal(row["unallocated_budget_usd"]) == budget
     assert json.loads(row["allocations_json"]) == []
     assert "not calculable" in row["rationale"]
+    assert "eligible scope/ad pairs" in row["rationale"]
+    assert "lack an applicable limit" in row["rationale"]
+    referenced_ids = {reference["source_id"] for reference in json.loads(row["evidence_refs_json"])}
+    assert "secondary-report_05" not in referenced_ids
+    assert "secondary-report_01" in referenced_ids
+
+
+def test_real_video_segment_diagnostic_is_descriptive_and_proposes_controlled_test():
+    case = next(r for r in csv.DictReader(open(ROOT / "dataset/sample_marketing_requests.csv", encoding="utf-8-sig"))
+                if r["case_id"] == "case_34")
+    row, _ = RecommendationEngine(ROOT).process(case)
+    assert json.loads(row["allocations_json"]) == []
+    creative = json.loads(row["creative_recommendations_json"])
+    comparison = json.loads(row["comparisons_json"])
+    refs = {r["source_id"]: r["detail"] for r in json.loads(row["evidence_refs_json"])}
+    assert len(creative) == len(comparison) == 1
+    assert creative[0]["reference"] == "4.00–7.80s"
+    assert comparison[0]["status"] == "proposed"
+    assert comparison[0]["comparison_id"] is None
+    assert comparison[0]["fits_deadline"] is False
+    assert "0.71" in comparison[0]["decision_rule"]
+    assert "5.28" in comparison[0]["decision_rule"]
+    assert "video-segment_443" in refs and "video-segment_473" in refs
+    assert "not settled conversion or causal evidence" in refs["video-segment_473"]
+
+
+def test_request_explicit_opening_test_uses_a_cutoff_available_video_segment():
+    case = next(r for r in csv.DictReader(open(ROOT / "dataset/sample_marketing_requests.csv", encoding="utf-8-sig"))
+                if r["case_id"] == "case_01")
+    row, _ = RecommendationEngine(ROOT).process(case)
+    creative = json.loads(row["creative_recommendations_json"])
+    comparison = json.loads(row["comparisons_json"])
+    refs = {r["source_id"]: r["detail"] for r in json.loads(row["evidence_refs_json"])}
+    assert len(creative) == len(comparison) == 1
+    assert creative[0]["ad_variant_id"] == "ad_13"
+    assert creative[0]["reference"] == "3.00–4.00s"
+    assert {"video-segment_01", "video-segment_02"}.issubset(refs)
+    assert comparison[0]["fits_deadline"] is False
 
 
 def test_as_of_mismatch_fails_closed_instead_of_reusing_other_cutoff_evidence():
