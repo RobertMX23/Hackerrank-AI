@@ -494,21 +494,18 @@ def test_unicode_reference_canonicalization_and_meaningful_order_are_preserved()
     assert reverse_experiment["changed_elements"] == ["CTA: ‘Shop now’", "headline: café offer"]
 
 
-@pytest.mark.xfail(strict=True, reason="fix requires a versioned identity-format and registry release change")
 def test_secondary_unit_is_part_of_identity():
     original, changed = _sample_registry_dicts()[1], copy.deepcopy(_sample_registry_dicts()[1])
     changed["unit"] = "fraction"
     assert generate_metric_spec_id(original) != generate_metric_spec_id(changed)
 
 
-@pytest.mark.xfail(strict=True, reason="fix requires a versioned identity-format and registry release change")
 def test_financial_currency_is_part_of_identity():
     original, changed = _sample_registry_dicts()[5], copy.deepcopy(_sample_registry_dicts()[5])
     changed["currency"] = "EUR"
     assert generate_metric_spec_id(original) != generate_metric_spec_id(changed)
 
 
-@pytest.mark.xfail(strict=True, reason="delivery-level identity changes the versioned experiment identity contract")
 def test_experiment_delivery_is_part_of_identity():
     original, changed = _sample_registry_dicts()[6], copy.deepcopy(_sample_registry_dicts()[6])
     changed["delivery_id"] = "delivery_999"

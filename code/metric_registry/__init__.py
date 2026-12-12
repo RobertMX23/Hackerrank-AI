@@ -1,6 +1,12 @@
 """Typed, versioned metric registry infrastructure; no metric calculations."""
 
-from .identifiers import generate_metric_spec_id, metric_identity
+from .identifiers import (
+    IDENTITY_FORMAT_VERSION,
+    SUPPORTED_IDENTITY_FORMAT_VERSIONS,
+    generate_metric_spec_id,
+    identity_format_version_from_id,
+    metric_identity,
+)
 from .models import (
     AggregationMethod,
     CampaignBriefReference,
@@ -40,6 +46,7 @@ __all__ = [
     "FinancialParameterSpec",
     "FormulaProvenance",
     "ImmutableRegistryVersionError",
+    "IDENTITY_FORMAT_VERSION",
     "MetricRegistry",
     "MetricSpec",
     "MetricSpecType",
@@ -51,7 +58,9 @@ __all__ = [
     "RequestQuestionReference",
     "SQLiteRecordReference",
     "SecondaryConstraintSpec",
+    "SUPPORTED_IDENTITY_FORMAT_VERSIONS",
     "generate_metric_spec_id",
+    "identity_format_version_from_id",
     "load_registry",
     "metric_identity",
     "registry_path",

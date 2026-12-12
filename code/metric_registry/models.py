@@ -8,7 +8,7 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from .identifiers import generate_metric_spec_id
+from .identifiers import generate_metric_spec_id, identity_format_version_from_id
 
 
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -332,7 +332,7 @@ class MetricConstraint(FrozenModel):
 class MetricSpec(FrozenModel):
     """Common, immutable fields shared by each discriminated specification."""
 
-    metric_spec_id: str = Field(pattern=r"^ms-[a-z_]+-[0-9a-f]{64}$")
+    metric_spec_id: str = Field(pattern=r"^ms(?:-v2)?-[a-z_]+-[0-9a-f]{64}$")
     metric_type: MetricType
     metric_role: Literal[
         "primary", "secondary_constraint", "diagnostic", "financial_parameter", "experiment_endpoint"
@@ -380,7 +380,11 @@ class MetricSpec(FrozenModel):
     def validate_common_gates(self) -> MetricSpec:
         if type(self) is MetricSpec:
             raise ValueError("instantiate a role-specific MetricSpec variant, not the common base")
-        expected_id = generate_metric_spec_id(self.model_dump(mode="python"))
+        identity_format_version = identity_format_version_from_id(self.metric_spec_id)
+        expected_id = generate_metric_spec_id(
+            self.model_dump(mode="python"),
+            identity_format_version=identity_format_version,
+        )
         if self.metric_spec_id != expected_id:
             raise ValueError(f"metric_spec_id does not match stable identity; expected {expected_id}")
 

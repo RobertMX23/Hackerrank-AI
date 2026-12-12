@@ -60,3 +60,5 @@ The implementation is published on branch `feat/phase-2c-c-metric-registry` with
 ## Independent implementation audit
 
 The post-release adversarial review is recorded in [phase2c_c_a_implementation_audit.md](phase2c_c_a_implementation_audit.md). It is based on the published commit above and is developed on `audit/phase2c-c-a-implementation`; the original release commit and tag remain unchanged. The audit tightened role/readiness validation, source parsing, experiment source linkage and released-version writer serialization. It also records versioned identity omissions and the lack of verifiable approval attestations as limitations. The audit report contains the exact regression-test results and final verdict.
+
+The three V1 identity omissions were addressed as a separate compatibility change on `feat/phase2c-c-a2-identity-v2`. See [phase2c_c_a2_identity_v2.md](phase2c_c_a2_identity_v2.md) for the V1/V2 identity and migration policy. V1 IDs remain interpretable; the approval-attestation limitation remains open.

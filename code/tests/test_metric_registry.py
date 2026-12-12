@@ -757,7 +757,9 @@ def test_released_versions_are_immutable(tmp_path):
 
 
 def test_loader_treats_formula_text_as_data_and_does_not_generate_scored_output():
-    registry = sample_registry()
+    path = ROOT / "code/metric_registry/fixtures/registry-v1.0.0.json"
+    registry = load_registry(path, project_root=ROOT)
+    fixture_ids = [spec["metric_spec_id"] for spec in json.loads(path.read_text(encoding="utf-8"))["specifications"]]
     before_output = (ROOT / "output.csv").read_bytes() if (ROOT / "output.csv").exists() else None
     # The stored expression remains inert text; loading never evaluates it.
     changed = _sample_registry_dicts()
@@ -766,8 +768,9 @@ def test_loader_treats_formula_text_as_data_and_does_not_generate_scored_output(
     candidate = _registry_with(changed)
     payload = serialize_registry(candidate)
     assert "1 / denominator" in payload
-    path = ROOT / "code/metric_registry/fixtures/registry-v1.0.0.json"
-    assert serialize_registry(load_registry(path, project_root=ROOT)) == serialize_registry(registry)
+    reloaded = load_registry(path, project_root=ROOT)
+    assert serialize_registry(reloaded) == serialize_registry(registry)
+    assert [spec.metric_spec_id for spec in reloaded.specifications] == fixture_ids
     after_output = (ROOT / "output.csv").read_bytes() if (ROOT / "output.csv").exists() else None
     assert after_output == before_output
 

@@ -2,7 +2,7 @@
 
 **Verdict: PASS WITH LIMITATIONS**
 
-The audit found and fixed model-validation, experiment-linkage, CSV parsing and concurrent-release defects without changing the registry schema or identity format. Several versioned identity omissions and the lack of verifiable approval attestations remain documented limitations. The implementation remains infrastructure only: it does not calculate metrics or produce evidence results.
+The audit found and fixed model-validation, experiment-linkage, CSV parsing and concurrent-release defects without changing the registry schema or identity format. At that audit point, versioned identity omissions and the lack of verifiable approval attestations remained limitations. The implementation remains infrastructure only: it does not calculate metrics or produce evidence results.
 
 ## Baseline and scope
 
@@ -96,3 +96,7 @@ No configured type checker or linter was found in the repository; none was run. 
 - OS locking depends on filesystem support for the platform lock and atomic replacement. Validation was exercised with concurrent processes on this Windows runtime, not across network filesystems or hosts.
 
 The audit therefore passes the tested infrastructure checks with the listed identity, approval and environment limitations. C-B and all calculator work remain out of scope.
+
+## Follow-up: identity format V2
+
+The three identity omissions above were resolved in the separate Phase 2C-C-A2 implementation on branch `feat/phase2c-c-a2-identity-v2`. V2 adds the missing secondary unit, financial currency and experiment delivery fields while retaining V1 IDs and verification behavior. The historical audit finding describes the C-A audit state; migration and compatibility details are in [phase2c_c_a2_identity_v2.md](phase2c_c_a2_identity_v2.md). Approval attestations remain outside that change.
