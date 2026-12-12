@@ -37,7 +37,8 @@ class CandidateFilter:
 
     def find(self, request: ParsedRequest, package: CaseEvidencePackage) -> tuple[list[Candidate], dict[str, int]]:
         stats = {"eligible_scopes": len(package.eligible_scopes), "campaign_ads": 0,
-                 "explicit_capacity_candidates": 0, "excluded_missing_scope_cap": 0,
+                 "scope_ad_pairs_examined": 0, "explicit_capacity_candidates": 0, "excluded_missing_scope_cap": 0,
+                 "excluded_zero_scope_cap": 0,
                  "excluded_missing_ad_limit": 0, "excluded_unknown_capacity": 0,
                  "excluded_ambiguous_limit": 0, "excluded_zero_capacity": 0}
         ads = [a for a in self.repo.ads_by_campaign(request.campaign_id)
@@ -48,12 +49,13 @@ class CandidateFilter:
             scope = scope_record.raw
             if scope.get("eligible") != 1:
                 continue
+            stats["scope_ad_pairs_examined"] += len(ads)
             scope_cap = self._money(scope.get("max_spend_usd"))
             if scope_cap is None:
                 stats["excluded_missing_scope_cap"] += len(ads)
                 continue
             if scope_cap <= 0:
-                stats["excluded_zero_capacity"] += len(ads)
+                stats["excluded_zero_scope_cap"] += len(ads)
                 continue
             for ad in ads:
                 all_limits = self._limits_for(scope["scope_id"], ad["ad_id"])

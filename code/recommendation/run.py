@@ -26,10 +26,12 @@ def run(root: Path, source: str, output: Path) -> dict:
     primary_blocked = 0
     secondary_blocked = 0
     metrics_calculated = 0
+    candidate_totals: Counter[str] = Counter()
     for request in requests:
         row, budget = engine.process(request)
         rows.append(row)
         budgets[row["case_id"]] = budget
+        candidate_totals.update(engine.candidate_diagnostics.get(row["case_id"], {}))
         decisions = json.loads(row["decision_metrics_json"])
         if "could not be processed safely" in row["rationale"]:
             failures += 1
@@ -52,7 +54,8 @@ def run(root: Path, source: str, output: Path) -> dict:
             "failed": failures, "with_unallocated_budget": sum(Decimal(budgets[r["case_id"]]) > 0 and not json.loads(r["allocations_json"]) for r in rows),
             "primary_metrics_blocked": primary_blocked, "secondary_metrics_blocked": secondary_blocked,
             "metrics_calculated": metrics_calculated,
-            "metrics_blocked": primary_blocked + secondary_blocked, "path": str(output)}
+            "metrics_blocked": primary_blocked + secondary_blocked,
+            "candidate_diagnostics": dict(sorted(candidate_totals.items())), "path": str(output)}
 
 
 def main() -> None:
