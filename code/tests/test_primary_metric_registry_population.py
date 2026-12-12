@@ -102,6 +102,26 @@ def test_source_explicit_specs_preserve_brief_formula_core(registry):
         assert spec.execution_readiness == ExecutionReadiness.REQUIRES_SOURCE_LINKAGE
 
 
+def test_source_explicit_aggregation_grains_preserve_campaign_cohorts(registry):
+    by_campaign = {spec.campaign_id: spec for spec in registry.specifications}
+    assert by_campaign["campaign_04"].aggregation_grain == (
+        "same assigned poster areas and reporting dates"
+    )
+    assert by_campaign["campaign_05"].aggregation_grain == "same reporting cohort"
+    assert by_campaign["campaign_05"].measurement_window.duration_days == 2
+    assert "reporting-cohort boundaries remain to be established" in (
+        by_campaign["campaign_05"].measurement_window.completion_rule
+    )
+    assert by_campaign["campaign_06"].aggregation_grain == (
+        "qualifying households from the tested delivery dates"
+    )
+    assert by_campaign["campaign_06"].measurement_window.duration_days == 7
+    assert all(
+        by_campaign[campaign_id].execution_readiness == ExecutionReadiness.REQUIRES_SOURCE_LINKAGE
+        for campaign_id in ("campaign_04", "campaign_05", "campaign_06")
+    )
+
+
 def test_candidates_keep_formula_unresolved_and_two_campaigns_blocked(registry):
     candidates = [
         spec for spec in registry.specifications
@@ -122,7 +142,7 @@ def test_candidates_keep_formula_unresolved_and_two_campaigns_blocked(registry):
         assert spec.unresolved_questions
 
 
-def test_v2_ids_recompute_and_v1_fixture_ids_remain_byte_for_byte_stable(registry):
+def test_v2_ids_recompute_and_v1_fixture_ids_remain_unchanged(registry):
     for spec in registry.specifications:
         payload = spec.model_dump(mode="python")
         assert spec.metric_spec_id == generate_metric_spec_id(payload, identity_format_version=2)

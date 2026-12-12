@@ -4,6 +4,8 @@
 
 The registry passes completeness, identity, schema, source-resolution, classification and no-calculation checks. The three source-explicit metrics remain gated on source linkage; all 25 candidates remain unapproved; Barnes & Noble and Bose remain blocked. No incorrect campaign IDs, duplicate specs, invalid V2 IDs, fabricated joins or dataset changes were found. Two low-severity reporting/metadata precision issues are recorded below.
 
+**Remediation note (Phase 2C-C-B-A1):** F-01 and F-02 below describe the original audited state. Both were addressed in the A1 corrective branch; see `phase2c_c_b_a1_audit_remediation_report.md` for the before/after values and regression results.
+
 ## Repository and commit baseline
 
 - Audit branch: `audit/phase2c-c-b-a-primary-registry`
@@ -103,7 +105,7 @@ Exact brief passages checked:
 
 - **Units/currency:** candidate cost-per-outcome specs leave unit null. Source-explicit cost units are `USD/qualifying_outcome`, supported by the brief spend language and `spend_usd` selector; Target’s `unit` is supported by the brief’s explicit unit count. Net-contribution units remain null.
 - **Optimization:** cost candidates use `minimize`, Target uses `maximize`; unresolved net-contribution records retain `unresolved`. These directions do not confer readiness.
-- **Aggregation/deduplication:** candidate aggregation methods/grains and dedup keys remain unresolved/null. Source-explicit ratios use `cost_over_outcome`; no source key or join is fabricated. See F-01 for precision of the shared grain label.
+- **Aggregation/deduplication:** candidate aggregation methods/grains and dedup keys remain unresolved/null. Source-explicit ratios use `cost_over_outcome`; no source key or join is fabricated. F-01’s shared grain label was replaced with source-specific wording in A1.
 - **Attribution/windows:** Postman’s 48-hour assigned-click window and AT&T’s seven-day attributed-click activation interval are source-supported. Starbucks’ multi-stage windows remain unresolved as one registry interval while the sequential attribution text is retained. Other unspecified windows remain unresolved.
 - **Settlement/completion:** `settles_on` is required and NULL is unknown. The completion text says settlement does not establish measurement-period completion and disallows inferring dates from `window_days`. `reported_on` is not treated as completion.
 - **Null/zero:** NULLs remain unavailable; explicit zero outcome counts are preserved for the three source-explicit briefs, while a zero cost denominator yields an unavailable/blank ratio. Candidate/unresolved specs do not turn missing inputs into zero.
@@ -113,7 +115,7 @@ Exact brief passages checked:
 ## Regression, test and scope protection
 
 - The population diff against the expected parent consists only of the three new population files; implementation, Phase 2B source, fixture, datasets, SQLite databases, briefs and output files have no diff.
-- Existing registry infrastructure and the seven-example V1 fixture are unchanged against the parent. The new test hard-codes the seven expected V1 ID strings and verifies the ID set. It does not compare the entire fixture file byte-for-byte; see F-02.
+- Existing registry infrastructure and the seven-example V1 fixture were unchanged against the parent. The population test hard-codes the seven expected V1 ID strings and verifies the ID set; it does not compare the entire fixture file byte-for-byte. The test name and population-report wording were corrected in A1 (F-02).
 - Full test command: `$env:PYTHONDONTWRITEBYTECODE=1; python -m pytest -q code/tests` (PowerShell). Result: **95 passed, 0 failed, 1 skipped, 1 xfailed; exit code 0**.
 - The skipped test is the symlink-escape path test; this Windows environment cannot create the required symlink. Traversal/absolute-path tests ran, but symlink containment was not exercised end-to-end.
 - The strict xfail is the source-explicit approval-attestation test; the repository documents that attestation needs a separately reviewed schema/contract. It is an acknowledged infrastructure limitation, not a failure in this population audit.
@@ -121,9 +123,9 @@ Exact brief passages checked:
 
 ## Severity-ranked findings
 
-### F-01 — Low: shared explicit aggregation-grain label is less precise than the briefs
+### F-01 — Low — Remediated in A1: shared explicit aggregation-grain label was less precise than the briefs
 
-The three source-explicit specs use `matched_reported_cohort_and_delivery_dates`. Cadbury explicitly includes assigned poster areas and reporting dates; AT&T specifies tested delivery dates and a closed seven-day activation window; Postman says “same reporting cohort” but does not literally define delivery-date grain. Numerator/denominator text and separate window fields retain more detail, and all three specs are non-executable. This is a precision limitation rather than a current calculation defect. Before approval, record campaign-specific grains or leave a dimension unresolved where its source basis is not explicit.
+At the audited baseline, the three source-explicit specs used `matched_reported_cohort_and_delivery_dates`. A1 replaced that shared value with campaign-specific source wording: Cadbury `same assigned poster areas and reporting dates`; Postman `same reporting cohort`; AT&T `qualifying households from the tested delivery dates`. The Postman reporting-cohort boundaries remain unresolved. Its 48-hour assigned-click interval and AT&T’s seven-day activation interval remain separately represented. No formulas, joins, deduplication keys, provenance, readiness or approvals changed.
 
 | Campaign | Metric spec ID |
 |---|---|
@@ -131,9 +133,9 @@ The three source-explicit specs use `matched_reported_cohort_and_delivery_dates`
 | `campaign_05` | `ms-v2-primary-9a35d6251f5be7342b1f04b50da382d075ea209d38d035961ee65dc72cbf8901` |
 | `campaign_06` | `ms-v2-primary-86ed1032d48e9091c4b95ceba27d6ad4cc7e053beba987f2ff4c9acd542fd556` |
 
-### F-02 — Low: V1 regression wording overstates the assertion
+### F-02 — Low — Remediated in A1: V1 regression wording overstated the assertion
 
-The test name `test_v2_ids_recompute_and_v1_fixture_ids_remain_byte_for_byte_stable` and population report say “byte-for-byte” identity assertion. The test compares a set of seven hard-coded ID strings; it does not compare fixture bytes or a full-file digest. The fixture itself is unchanged against the parent, so V1 compatibility evidence is strong for the ID values and current file preservation, but the test name/report wording should not imply a whole-file byte comparison.
+At the audited baseline, the test name included `byte_for_byte_stable`, while its assertion compared a set of seven hard-coded ID strings, not fixture bytes or a full-file digest. A1 renamed the test to `test_v2_ids_recompute_and_v1_fixture_ids_remain_unchanged` and corrected the population-report wording. The seven-ID assertion remains intact; the fixture file remains unchanged.
 
 | Fixture campaign | V1 metric ID included in assertion |
 |---|---|
@@ -151,9 +153,9 @@ The test name `test_v2_ids_recompute_and_v1_fixture_ids_remain_byte_for_byte_sta
 2. Many matching outcome rows lack measurement definitions or settlement dates; these limitations prevent confirmed settled outcomes.
 3. Campaign-specific report replacement/additivity, deduplication source keys, and complete cohort/window semantics remain unresolved for candidates.
 4. Barnes & Noble and Bose need signed financial terms and adjustment rules.
-5. The source-explicit grain label and byte-for-byte regression wording have the limitations described in F-01 and F-02.
+5. F-01 and F-02 were remediated in A1; the original source-join, evidence-completeness, financial-term and platform test limitations remain.
 6. One symlink path-validation branch is untested on this Windows runtime; one approval-attestation test remains a strict xfail pending its contract/schema.
 
 ## Recommendation
 
-**Proceed to the next registry-specification phase with these limitations tracked. Do not treat this registry as calculation-ready or calculate from source selectors alone.** Close campaign joins, measurement definitions, settlement/cohort completion, metric-specific aggregation/deduplication and financial-term gaps before approving any specification. Clarify F-01 grains and correct F-02 wording in a separate authorized change; this audit did not modify them.
+**Proceed to the next registry-specification phase with the remaining limitations tracked. Do not treat this registry as calculation-ready or calculate from source selectors alone.** Close campaign joins, measurement definitions, settlement/cohort completion, metric-specific aggregation/deduplication and financial-term gaps before approving any specification. F-01 and F-02 are recorded as remediated in the A1 follow-up.

@@ -487,6 +487,8 @@ Delivery selector: `delivery_report(delivery_id, scope_id, ad_id, delivery_date,
 
 All primary specs require an understood measurement definition and authoritative `settles_on` when settlement applies. NULL settlement stays unknown; `reported_on` establishes availability, not event-period completion. The only directly encoded campaign metric interval is AT&T’s seven-day activation window; Postman’s 48-hour qualifying window is represented separately from its unresolved reporting-cohort boundaries. Multi-stage or unspecified windows remain unresolved. `window_days` is not used to infer an anchor or settlement date.
 
+Source-explicit aggregation-grain wording is campaign-specific: Cadbury uses “same assigned poster areas and reporting dates”; Postman uses “same reporting cohort” and leaves its boundaries unresolved; AT&T uses “qualifying households from the tested delivery dates.” AT&T’s seven-day activation requirement and Postman’s separate 48-hour assigned-click qualification remain in `measurement_window`.
+
 Missing records and NULL values remain unavailable; NULL counts are never zero. Zero outcomes are preserved only for the three source-explicit briefs, whose text says to report spend and zero outcomes with the ratio blank. Other specifications keep zero semantics unavailable/unresolved until a contract decides the behavior.
 
 ## Validation
@@ -495,7 +497,7 @@ Missing records and NULL values remain unavailable; NULL counts are never zero. 
 - Exactly 30 unique campaign IDs and 30 unique V2 primary IDs are present. Classification counts are 3 source-explicit, 25 derivation candidates and 2 unresolved.
 - Readiness counts are 3 `requires_source_linkage`, 25 `requires_contract_approval`, 2 `blocked`; zero approved.
 - Full suite command: `$env:PYTHONDONTWRITEBYTECODE='1'; python -m pytest -q code/tests` (PowerShell). Result: exit code 0; 95 passed, 0 failed, 1 skipped, 1 xfailed.
-- Existing seven-example V1 fixture IDs are covered by a byte-for-byte identity regression assertion and the fixture itself is unchanged.
+- The V1 regression test checks the set of seven hard-coded fixture ID strings; it does not compare the fixture file byte-for-byte. The fixture itself is unchanged.
 
 ## Why no metric is approved
 

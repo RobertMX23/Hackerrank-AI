@@ -721,7 +721,7 @@
       }
     },
     {
-      "aggregation_grain": "matched_reported_cohort_and_delivery_dates",
+      "aggregation_grain": "same assigned poster areas and reporting dates",
       "aggregation_method": "cost_over_outcome",
       "approval_references": [],
       "attribution_requirements": null,
@@ -2016,7 +2016,7 @@
       }
     },
     {
-      "aggregation_grain": "matched_reported_cohort_and_delivery_dates",
+      "aggregation_grain": "qualifying households from the tested delivery dates",
       "aggregation_method": "cost_over_outcome",
       "approval_references": [],
       "attribution_requirements": {
@@ -2452,7 +2452,7 @@
       }
     },
     {
-      "aggregation_grain": "matched_reported_cohort_and_delivery_dates",
+      "aggregation_grain": "same reporting cohort",
       "aggregation_method": "cost_over_outcome",
       "approval_references": [],
       "attribution_requirements": {
