@@ -1,0 +1,1079 @@
+[
+  {
+    "path": "dataset\\ab_tests.sqlite",
+    "tables": {
+      "ab_tests": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "comparison_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "arm_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 2
+          },
+          {
+            "cid": 2,
+            "name": "delivery_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 3
+          },
+          {
+            "cid": 3,
+            "name": "assignment_method",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "changed_element",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "held_fixed",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "reported_on",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_ab_tests_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 210,
+        "nulls": {
+          "comparison_id": 0,
+          "arm_id": 0,
+          "delivery_id": 0,
+          "assignment_method": 0,
+          "changed_element": 0,
+          "held_fixed": 0,
+          "reported_on": 0
+        },
+        "sample": [
+          {
+            "comparison_id": "ab-test_01",
+            "arm_id": "arm_01",
+            "delivery_id": "delivery_01",
+            "assignment_method": "Arm A drew its control group at random from \u201cnew eligible iPhone customers\u201d. Starbucks ran this ad in Boston on 2026-05-26.",
+            "changed_element": "This is the Starbucks control in Boston. The caption opens with \u201cOn a tight break? Order in the Starbucks app and choose a pickup time at a participating store.\u201d The button reads \u201cInstall Now\u201d. Arm B contains the change. The attachment changed from video to text only.",
+            "held_fixed": "Both arms shared copy, CTA label, offer, audience, placement, delivery dates, and total arm spend. The Starbucks control ran on Facebook feed in Boston on 2026-05-26.",
+            "reported_on": "2026-06-03"
+          },
+          {
+            "comparison_id": "ab-test_01",
+            "arm_id": "arm_02",
+            "delivery_id": "delivery_02",
+            "assignment_method": "Arm B received a randomized share of \u201cnew eligible iPhone customers\u201d. Starbucks ran this ad in Boston on 2026-05-26.",
+            "changed_element": "This is the Starbucks treatment in Boston. The caption opens with \u201cOn a tight break? Order in the Starbucks app and choose a pickup time at a participating store.\u201d The button reads \u201cInstall Now\u201d. The attachment changed from video to text only.",
+            "held_fixed": "Both arms shared copy, CTA label, offer, audience, placement, delivery dates, and total arm spend. The Starbucks treatment ran on Facebook feed in Boston on 2026-05-26.",
+            "reported_on": "2026-06-03"
+          },
+          {
+            "comparison_id": "ab-test_32",
+            "arm_id": "arm_01",
+            "delivery_id": "delivery_517",
+            "assignment_method": "Arm A drew its control group at random from \u201cadults in participating shops\u2019 pickup areas\u201d. CHAGEE ran this ad in Los Angeles on 2026-07-02.",
+            "changed_element": "This is the CHAGEE control in Los Angeles. The caption opens with \u201cWhich tiramisu tea are you picking up? Choose Da Hong Pao oolong or matcha at a participating CHAGEE\u2026\u201d The ad has no CTA label. Arm B contains the change. The product image changed in both cup composition and featured flavor.",
+            "held_fixed": "Both arms shared audience, placement, caption, and total arm spend. The CHAGEE control ran on Facebook feed in Los Angeles on 2026-07-02.",
+            "reported_on": "2026-07-12"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\ad_limits.sqlite",
+    "tables": {
+      "ad_limits": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "limit_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "scope_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "ad_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "max_spend_usd",
+            "type": "REAL",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "remaining_capacity",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "effective_on",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "reported_on",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "reason",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_ad_limits_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 792,
+        "nulls": {
+          "limit_id": 0,
+          "scope_id": 0,
+          "ad_id": 0,
+          "max_spend_usd": 0,
+          "remaining_capacity": 774,
+          "effective_on": 0,
+          "reported_on": 0,
+          "reason": 0
+        },
+        "sample": [
+          {
+            "limit_id": "ad-limit_01",
+            "scope_id": "scope_110",
+            "ad_id": "ad_12",
+            "max_spend_usd": 55.0,
+            "remaining_capacity": 12,
+            "effective_on": "2026-06-05",
+            "reported_on": "2026-06-05",
+            "reason": "Boston operations cleared up to $55 of additional spend for this placement and variant."
+          },
+          {
+            "limit_id": "ad-limit_02",
+            "scope_id": "scope_114",
+            "ad_id": "ad_71",
+            "max_spend_usd": 0.0,
+            "remaining_capacity": null,
+            "effective_on": "2026-05-10",
+            "reported_on": "2026-05-10",
+            "reason": "The creative names the other market's parlour."
+          },
+          {
+            "limit_id": "ad-limit_03",
+            "scope_id": "scope_114",
+            "ad_id": "ad_74",
+            "max_spend_usd": 0.0,
+            "remaining_capacity": null,
+            "effective_on": "2026-05-10",
+            "reported_on": "2026-05-10",
+            "reason": "The creative names the other market's parlour."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\ads.sqlite",
+    "tables": {
+      "ads": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "ad_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "campaign_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "ad_copy",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "cta",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "media_path",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": "''",
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "ad_source",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "brand",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_ads_2",
+            "unique": 1,
+            "origin": "u",
+            "partial": 0
+          },
+          {
+            "seq": 1,
+            "name": "sqlite_autoindex_ads_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 221,
+        "nulls": {
+          "ad_id": 0,
+          "campaign_id": 0,
+          "ad_copy": 3,
+          "cta": 18,
+          "media_path": 0,
+          "ad_source": 0,
+          "brand": 0
+        },
+        "sample": [
+          {
+            "ad_id": "ad_28",
+            "campaign_id": "campaign_06",
+            "ad_copy": "Bring four eligible phones and see whether your household qualifies for the advertised AT&T unlimited plan. Review the terms before transferring your numbers.",
+            "cta": "Shop Now",
+            "media_path": "media/att/bring-your-phone-still-1448495016928983.jpg",
+            "ad_source": "campaign",
+            "brand": "AT&T"
+          },
+          {
+            "ad_id": "ad_52",
+            "campaign_id": "campaign_11",
+            "ad_copy": "Discover the Calico Critters Red Roof Cozy Cottage\u2014your new home-sweet-home in Calico Village! \ud83c\udfe1\u2728",
+            "cta": "Shop now",
+            "media_path": "media/barnes-and-noble/calico-critters-cozy-cottage-1540755104503237.mp4",
+            "ad_source": "campaign",
+            "brand": "Barnes & Noble"
+          },
+          {
+            "ad_id": "ad_121",
+            "campaign_id": "campaign_25",
+            "ad_copy": "Long distance sisters = saying yes to any excuse to be together \ud83e\udd79 Grateful she\u2019s always down for the adventure!!",
+            "cta": "Shop now",
+            "media_path": "media/jbl/soundgear-sisters-getaway-1148597707925628.mp4",
+            "ad_source": "campaign",
+            "brand": "JBL"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\case_scopes.sqlite",
+    "tables": {
+      "case_scopes": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "scope_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "case_id",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "country",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "region",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "audience",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "platform",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "channel",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "device",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 8,
+            "name": "os",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 9,
+            "name": "language",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 10,
+            "name": "age_band",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 11,
+            "name": "eligible",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 12,
+            "name": "max_spend_usd",
+            "type": "REAL",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_case_scopes_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 1239,
+        "nulls": {
+          "scope_id": 0,
+          "case_id": 45,
+          "country": 0,
+          "region": 0,
+          "audience": 0,
+          "platform": 0,
+          "channel": 0,
+          "device": 0,
+          "os": 0,
+          "language": 2,
+          "age_band": 0,
+          "eligible": 45,
+          "max_spend_usd": 593
+        },
+        "sample": [
+          {
+            "scope_id": "scope_01",
+            "case_id": "case_10",
+            "country": "KR",
+            "region": "Seoul",
+            "audience": "working professionals considering a foldable phone",
+            "platform": "Facebook",
+            "channel": "facebook_feed",
+            "device": "mobile",
+            "os": "iOS",
+            "language": "ko-KR",
+            "age_band": "25\u201344",
+            "eligible": 0,
+            "max_spend_usd": null
+          },
+          {
+            "scope_id": "scope_02",
+            "case_id": "case_06",
+            "country": "US",
+            "region": "United States",
+            "audience": "platform engineering leads",
+            "platform": "Facebook",
+            "channel": "facebook_feed",
+            "device": "mobile",
+            "os": "iOS",
+            "language": "en-US",
+            "age_band": "18+",
+            "eligible": 1,
+            "max_spend_usd": 74.0
+          },
+          {
+            "scope_id": "scope_03",
+            "case_id": "case_30",
+            "country": "SG",
+            "region": "Singapore",
+            "audience": "internal developer-tooling and platform engineering teams",
+            "platform": "Facebook",
+            "channel": "facebook_feed",
+            "device": "desktop",
+            "os": "web",
+            "language": "en-SG",
+            "age_band": "25\u201349",
+            "eligible": 0,
+            "max_spend_usd": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\delivery_report.sqlite",
+    "tables": {
+      "delivery_report": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "delivery_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "scope_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "delivery_date",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "impressions",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "clicks",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "interactions",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "video_starts",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "spend_usd",
+            "type": "REAL",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 8,
+            "name": "ad_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_delivery_report_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 2155,
+        "nulls": {
+          "delivery_id": 0,
+          "scope_id": 0,
+          "delivery_date": 0,
+          "impressions": 0,
+          "clicks": 0,
+          "interactions": 0,
+          "video_starts": 1252,
+          "spend_usd": 0,
+          "ad_id": 0
+        },
+        "sample": [
+          {
+            "delivery_id": "delivery_01",
+            "scope_id": "scope_110",
+            "delivery_date": "2026-05-26",
+            "impressions": 6400,
+            "clicks": 168,
+            "interactions": 245,
+            "video_starts": 1040,
+            "spend_usd": 72.0,
+            "ad_id": "ad_13"
+          },
+          {
+            "delivery_id": "delivery_02",
+            "scope_id": "scope_110",
+            "delivery_date": "2026-05-26",
+            "impressions": 6400,
+            "clicks": 132,
+            "interactions": 164,
+            "video_starts": null,
+            "spend_usd": 72.0,
+            "ad_id": "ad_12"
+          },
+          {
+            "delivery_id": "delivery_03",
+            "scope_id": "scope_29",
+            "delivery_date": "2026-05-27",
+            "impressions": 7550,
+            "clicks": 193,
+            "interactions": 271,
+            "video_starts": 1180,
+            "spend_usd": 90.0,
+            "ad_id": "ad_13"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\outcome_reports.sqlite",
+    "tables": {
+      "outcome_reports": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "report_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "event",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "stage",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "count",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "reported_on",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "settles_on",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "measurement_definition",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_outcome_reports_2",
+            "unique": 1,
+            "origin": "u",
+            "partial": 0
+          },
+          {
+            "seq": 1,
+            "name": "sqlite_autoindex_outcome_reports_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 4571,
+        "nulls": {
+          "report_id": 0,
+          "delivery_id": 0,
+          "event": 0,
+          "stage": 0,
+          "count": 62,
+          "reported_on": 0,
+          "settles_on": 4509,
+          "measurement_definition": 4049
+        },
+        "sample": [
+          {
+            "report_id": "outcome-report_01",
+            "delivery_id": "delivery_01",
+            "event": "attributed_new_install",
+            "stage": "funnel",
+            "count": 25,
+            "reported_on": "2026-05-29",
+            "settles_on": null,
+            "measurement_definition": null
+          },
+          {
+            "report_id": "outcome-report_02",
+            "delivery_id": "delivery_01",
+            "event": "first_fulfilled_attributed_app_order",
+            "stage": "outcome",
+            "count": 12,
+            "reported_on": "2026-05-29",
+            "settles_on": null,
+            "measurement_definition": null
+          },
+          {
+            "report_id": "outcome-report_03",
+            "delivery_id": "delivery_02",
+            "event": "attributed_new_install",
+            "stage": "funnel",
+            "count": 25,
+            "reported_on": "2026-05-29",
+            "settles_on": null,
+            "measurement_definition": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\secondary_reports.sqlite",
+    "tables": {
+      "secondary_reports": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "report_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "metric",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "numerator",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "denominator",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "window_days",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "reported_on",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "settles_on",
+            "type": "TEXT",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_secondary_reports_2",
+            "unique": 1,
+            "origin": "u",
+            "partial": 0
+          },
+          {
+            "seq": 1,
+            "name": "sqlite_autoindex_secondary_reports_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 2193,
+        "nulls": {
+          "report_id": 0,
+          "delivery_id": 0,
+          "metric": 0,
+          "numerator": 77,
+          "denominator": 0,
+          "window_days": 0,
+          "reported_on": 0,
+          "settles_on": 2116
+        },
+        "sample": [
+          {
+            "report_id": "secondary-report_01",
+            "delivery_id": "delivery_01",
+            "metric": "seven_day_uninstall_rate",
+            "numerator": 3,
+            "denominator": 25,
+            "window_days": 7,
+            "reported_on": "2026-06-03",
+            "settles_on": null
+          },
+          {
+            "report_id": "secondary-report_02",
+            "delivery_id": "delivery_02",
+            "metric": "seven_day_uninstall_rate",
+            "numerator": 1,
+            "denominator": 25,
+            "window_days": 7,
+            "reported_on": "2026-06-03",
+            "settles_on": null
+          },
+          {
+            "report_id": "secondary-report_03",
+            "delivery_id": "delivery_03",
+            "metric": "seven_day_uninstall_rate",
+            "numerator": 1,
+            "denominator": 30,
+            "window_days": 7,
+            "reported_on": "2026-06-04",
+            "settles_on": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "dataset\\video_segment_metrics.sqlite",
+    "tables": {
+      "video_segment_metrics": {
+        "columns": [
+          {
+            "cid": 0,
+            "name": "segment_report_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_id",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "segment_start_ms",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "segment_end_ms",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "playbacks_at_start",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "playbacks_at_end",
+            "type": "INTEGER",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "cta_clicks",
+            "type": "INTEGER",
+            "notnull": 0,
+            "dflt_value": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "reported_on",
+            "type": "TEXT",
+            "notnull": 1,
+            "dflt_value": null,
+            "pk": 0
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "seq": 0,
+            "name": "sqlite_autoindex_video_segment_metrics_1",
+            "unique": 1,
+            "origin": "pk",
+            "partial": 0
+          }
+        ],
+        "row_count": 594,
+        "nulls": {
+          "segment_report_id": 0,
+          "delivery_id": 0,
+          "segment_start_ms": 0,
+          "segment_end_ms": 0,
+          "playbacks_at_start": 0,
+          "playbacks_at_end": 0,
+          "cta_clicks": 0,
+          "reported_on": 0
+        },
+        "sample": [
+          {
+            "segment_report_id": "video-segment_01",
+            "delivery_id": "delivery_03",
+            "segment_start_ms": 0,
+            "segment_end_ms": 3000,
+            "playbacks_at_start": 1180,
+            "playbacks_at_end": 690,
+            "cta_clicks": 14,
+            "reported_on": "2026-05-28"
+          },
+          {
+            "segment_report_id": "video-segment_02",
+            "delivery_id": "delivery_03",
+            "segment_start_ms": 3000,
+            "segment_end_ms": 4000,
+            "playbacks_at_start": 690,
+            "playbacks_at_end": 580,
+            "cta_clicks": 36,
+            "reported_on": "2026-05-28"
+          },
+          {
+            "segment_report_id": "video-segment_03",
+            "delivery_id": "delivery_45",
+            "segment_start_ms": 0,
+            "segment_end_ms": 3100,
+            "playbacks_at_start": 567,
+            "playbacks_at_end": 390,
+            "cta_clicks": 10,
+            "reported_on": "2026-05-17"
+          }
+        ]
+      }
+    }
+  }
+]
