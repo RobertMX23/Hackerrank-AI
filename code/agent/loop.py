@@ -10,6 +10,7 @@ from google import genai
 from google.genai import types
 from pydantic import ValidationError
 
+from agent.normalize import normalize_plan_dict
 from agent.prompts import SYSTEM_PROMPT, user_prompt
 from agent.schema import CampaignPlan, EvidenceRef
 from allocator.guardrails import apply_guardrails, empty_plan
@@ -137,21 +138,13 @@ def run_case(request: dict[str, str], settings: Settings) -> tuple[CampaignPlan,
     else:
         final_text = ""
 
+    ctx.trace.append({"event": "model_final_text", "text_preview": (final_text or "")[:4000]})
+
     try:
         raw = _extract_json(final_text) if final_text else {}
         if "case_id" not in raw:
             raw["case_id"] = request["case_id"]
-        # Normalize alternate key names from the model
-        mapping = {
-            "allocations_json": "allocations",
-            "decision_metrics_json": "decision_metrics",
-            "creative_recommendations_json": "creative_recommendations",
-            "comparisons_json": "comparisons",
-            "evidence_refs_json": "evidence_refs",
-        }
-        for src, dst in mapping.items():
-            if src in raw and dst not in raw:
-                raw[dst] = raw[src]
+        raw = normalize_plan_dict(raw)
         plan = CampaignPlan.model_validate(raw)
     except (ValidationError, json.JSONDecodeError, TypeError, ValueError) as exc:
         plan = empty_plan(
@@ -162,6 +155,7 @@ def run_case(request: dict[str, str], settings: Settings) -> tuple[CampaignPlan,
         plan.evidence_refs = [
             EvidenceRef(source_id=request["case_id"], detail="Parse fallback")
         ]
+        ctx.trace.append({"event": "parse_fallback", "error": str(exc)[:2000]})
 
     plan = apply_guardrails(plan, request)
     return plan, ctx

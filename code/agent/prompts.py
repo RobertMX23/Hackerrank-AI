@@ -30,6 +30,10 @@ JSON shapes match the challenge output contract:
 - creative_recommendations: [{ad_variant_id, element, proposed_change, reference, reason?, source_id?}]
 - comparisons: [{status, comparison_id, arms, varied, held_fixed, finding?, decision_rule?, ...}]
 - evidence_refs: [{source_id, detail}]
+
+Strict typing for comparisons:
+- arms, varied, and held_fixed MUST be arrays of strings (e.g. ["arm_01","arm_02"] or ["current opening","order ahead first"]). Never put objects in arms.
+- Include decision_metrics for every ad×scope that informed the choice, not only funded ones.
 """
 
 

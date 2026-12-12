@@ -40,7 +40,7 @@ def get_settings() -> Settings:
         )
     return Settings(
         google_api_key=key,
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-pro").strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
         max_tool_rounds=int(os.getenv("MAX_TOOL_ROUNDS", "12")),
         concurrency=int(os.getenv("CASE_CONCURRENCY", "3")),
         temperature=float(os.getenv("GEMINI_TEMPERATURE", "0.2")),
