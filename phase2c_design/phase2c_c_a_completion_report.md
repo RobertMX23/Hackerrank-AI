@@ -56,3 +56,7 @@ Command: `python -m pytest -q code/tests`
 ## Review and publication
 
 The implementation is published on branch `feat/phase-2c-c-metric-registry` with annotated tag `phase2c-c-a-metric-registry-v1.0.0`. No pull request was requested for this milestone. Work stops after C-A pending review; C-B has not started.
+
+## Independent implementation audit
+
+The post-release adversarial review is recorded in [phase2c_c_a_implementation_audit.md](phase2c_c_a_implementation_audit.md). It is based on the published commit above and is developed on `audit/phase2c-c-a-implementation`; the original release commit and tag remain unchanged. The audit tightened role/readiness validation, source parsing, experiment source linkage and released-version writer serialization. It also records versioned identity omissions and the lack of verifiable approval attestations as limitations. The audit report contains the exact regression-test results and final verdict.

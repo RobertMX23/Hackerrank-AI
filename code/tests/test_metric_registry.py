@@ -468,7 +468,7 @@ def test_missing_role_fields_and_role_type_mismatch_are_rejected():
     with pytest.raises(ValidationError):
         _registry_with([raw])
 
-    raw = _primary(metric_type="financial_parameter")
+    raw = _primary(metric_type="financial_parameter", aggregation_method="no_aggregation")
     with pytest.raises(ValidationError, match="financial_parameter metric type"):
         OutcomeMetricSpec.model_validate(raw)
 
@@ -522,7 +522,7 @@ def test_source_explicit_blocked_is_distinct_from_approved():
 
 
 def test_source_explicit_ratio_needs_formula_components():
-    raw = _primary(metric_type="ratio", formula_expression="numerator / denominator")
+    raw = _primary(metric_type="ratio", formula_expression="numerator / denominator", aggregation_method="ratio_of_sums")
     raw["numerator_definition"] = "eligible numerator"
     raw["denominator_definition"] = None
     raw["metric_spec_id"] = generate_metric_spec_id(raw)

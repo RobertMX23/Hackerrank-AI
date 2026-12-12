@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import json
 import os
+import hashlib
 import tempfile
+import threading
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from pydantic import ValidationError
 
@@ -14,6 +17,8 @@ from .source_validation import SourceReferenceValidationError, validate_registry
 
 
 SUPPORTED_SCHEMA_VERSIONS = frozenset({"1.0.0"})
+_REGISTRY_LOCKS_GUARD = threading.Lock()
+_REGISTRY_THREAD_LOCKS: dict[str, threading.Lock] = {}
 
 
 class RegistryLoadError(RuntimeError):
@@ -22,6 +27,42 @@ class RegistryLoadError(RuntimeError):
 
 class ImmutableRegistryVersionError(RuntimeError):
     """A released registry version cannot be replaced with different content."""
+
+
+@contextmanager
+def _exclusive_registry_lock(target: Path) -> Iterator[None]:
+    """Serialize writers to one destination across threads and processes."""
+    key = os.path.normcase(str(target.resolve()))
+    with _REGISTRY_LOCKS_GUARD:
+        thread_lock = _REGISTRY_THREAD_LOCKS.setdefault(key, threading.Lock())
+    with thread_lock:
+        lock_root = Path(tempfile.gettempdir()) / "codex-metric-registry-locks"
+        lock_root.mkdir(parents=True, exist_ok=True)
+        lock_name = hashlib.sha256(key.encode("utf-8")).hexdigest() + ".lock"
+        lock_path = lock_root / lock_name
+        with lock_path.open("a+b") as stream:
+            if os.name == "nt":
+                import msvcrt
+
+                stream.seek(0, os.SEEK_END)
+                if stream.tell() == 0:
+                    stream.write(b"\0")
+                    stream.flush()
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
 
 def _canonical_reference_list(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -107,6 +148,16 @@ def save_registry(registry: MetricRegistry, directory: str | Path) -> Path:
     target = registry_path(directory, registry.version.registry_version)
     content = serialize_registry(registry)
 
+    with _exclusive_registry_lock(target):
+        return _save_registry_locked(registry, directory, target, content)
+
+
+def _save_registry_locked(
+    registry: MetricRegistry,
+    directory: Path,
+    target: Path,
+    content: str,
+) -> Path:
     if target.exists():
         try:
             existing = load_registry(target, validate_sources=False)

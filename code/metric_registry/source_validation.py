@@ -5,7 +5,7 @@ import csv
 import json
 import re
 import sqlite3
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterable
 
 from .models import (
@@ -32,10 +32,14 @@ def _resolve_path(project_root: Path, relative_path: str) -> Path:
     if "\\" in relative_path:
         raise SourceReferenceValidationError("source paths must use repository-relative POSIX separators")
     relative = PurePosixPath(relative_path)
-    if relative.is_absolute() or ".." in relative.parts:
+    windows = PureWindowsPath(relative_path)
+    if relative.is_absolute() or windows.is_absolute() or windows.drive or ".." in relative.parts:
         raise SourceReferenceValidationError(f"source path must remain inside repository: {relative_path!r}")
-    root = project_root.resolve()
-    resolved = root.joinpath(*relative.parts).resolve()
+    try:
+        root = project_root.resolve()
+        resolved = root.joinpath(*relative.parts).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise SourceReferenceValidationError(f"cannot resolve source path {relative_path!r}: {exc}") from exc
     try:
         resolved.relative_to(root)
     except ValueError as exc:
@@ -43,6 +47,28 @@ def _resolve_path(project_root: Path, relative_path: str) -> Path:
     if not resolved.is_file():
         raise SourceReferenceValidationError(f"source file does not exist: {relative_path}")
     return resolved
+
+
+def _read_csv_rows(path: Path) -> list[dict[str, str]]:
+    """Read a structurally valid UTF-8 CSV, rejecting ambiguous or ragged rows."""
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.DictReader(stream, restkey="__extra_fields__", restval=None, strict=True)
+            headers = reader.fieldnames
+            if not headers or any(not name or not name.strip() for name in headers):
+                raise SourceReferenceValidationError(f"malformed CSV {path}: missing or empty header")
+            if len(headers) != len(set(headers)):
+                raise SourceReferenceValidationError(f"malformed CSV {path}: duplicate or empty header")
+            rows: list[dict[str, str]] = []
+            for row in reader:
+                if "__extra_fields__" in row or any(value is None for value in row.values()):
+                    raise SourceReferenceValidationError(f"malformed CSV {path}: row width does not match header")
+                rows.append(row)
+            return rows
+    except SourceReferenceValidationError:
+        raise
+    except (csv.Error, OSError, UnicodeDecodeError, ValueError) as exc:
+        raise SourceReferenceValidationError(f"malformed CSV {path}: {exc}") from exc
 
 
 def _validate_heading(text: str, section: str, path: str) -> None:
@@ -76,7 +102,10 @@ def validate_source_reference(reference: SourceReference, project_root: Path) ->
     """Resolve one typed reference without modifying its source."""
     if isinstance(reference, (CampaignBriefReference, ContractDocumentReference)):
         path = _resolve_path(project_root, reference.path)
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise SourceReferenceValidationError(f"cannot read source file {reference.path}: {exc}") from exc
         _validate_heading(text, reference.section, reference.path)
         if isinstance(reference, CampaignBriefReference) and reference.quote is not None:
             if reference.quote not in _section_text(text, reference.section, reference.path):
@@ -87,8 +116,8 @@ def validate_source_reference(reference: SourceReference, project_root: Path) ->
 
     if isinstance(reference, RequestQuestionReference):
         path = _resolve_path(project_root, reference.path)
-        with path.open(encoding="utf-8-sig", newline="") as stream:
-            matches = [row for row in csv.DictReader(stream) if row.get("case_id") == reference.case_id]
+        rows = _read_csv_rows(path)
+        matches = [row for row in rows if row.get("case_id") == reference.case_id]
         if not matches:
             raise SourceReferenceValidationError(
                 f"request case_id {reference.case_id!r} not found in {reference.path}"
@@ -107,9 +136,8 @@ def validate_source_reference(reference: SourceReference, project_root: Path) ->
 
     if isinstance(reference, CSVFieldReference):
         path = _resolve_path(project_root, reference.path)
-        with path.open(encoding="utf-8-sig", newline="") as stream:
-            rows = csv.DictReader(stream)
-            matches = [row for row in rows if row.get(reference.row_key_field) == reference.row_key]
+        rows = _read_csv_rows(path)
+        matches = [row for row in rows if row.get(reference.row_key_field) == reference.row_key]
         if not matches:
             raise SourceReferenceValidationError(
                 f"CSV row {reference.row_key_field}={reference.row_key!r} not found in {reference.path}"

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import Annotated, Literal, Union
 
@@ -72,6 +72,37 @@ class AggregationMethod(str, Enum):
     COST_OVER_OUTCOME = "cost_over_outcome"
     CUSTOM = "custom"
     UNRESOLVED = "unresolved"
+
+
+_ALLOWED_AGGREGATIONS: dict[MetricType, frozenset[AggregationMethod]] = {
+    MetricType.COUNT: frozenset({
+        AggregationMethod.NO_AGGREGATION, AggregationMethod.SUM_DISJOINT,
+        AggregationMethod.LATEST_REPLACEMENT, AggregationMethod.CUSTOM, AggregationMethod.UNRESOLVED,
+    }),
+    MetricType.RATIO: frozenset({
+        AggregationMethod.NO_AGGREGATION, AggregationMethod.RATIO_OF_SUMS,
+        AggregationMethod.CUSTOM, AggregationMethod.UNRESOLVED,
+    }),
+    MetricType.COST_PER_OUTCOME: frozenset({
+        AggregationMethod.NO_AGGREGATION, AggregationMethod.COST_OVER_OUTCOME,
+        AggregationMethod.CUSTOM, AggregationMethod.UNRESOLVED,
+    }),
+    MetricType.NET_FULFILLED_UNITS: frozenset({
+        AggregationMethod.NO_AGGREGATION, AggregationMethod.SUM_DISJOINT,
+        AggregationMethod.LATEST_REPLACEMENT, AggregationMethod.CUSTOM, AggregationMethod.UNRESOLVED,
+    }),
+    MetricType.NET_CONTRIBUTION: frozenset({
+        AggregationMethod.NO_AGGREGATION, AggregationMethod.SUM_DISJOINT,
+        AggregationMethod.LATEST_REPLACEMENT, AggregationMethod.CUSTOM, AggregationMethod.UNRESOLVED,
+    }),
+    MetricType.FUNNEL_ENGAGEMENT: frozenset({
+        AggregationMethod.NO_AGGREGATION, AggregationMethod.SUM_DISJOINT,
+        AggregationMethod.LATEST_REPLACEMENT, AggregationMethod.RATIO_OF_SUMS,
+        AggregationMethod.CUSTOM, AggregationMethod.UNRESOLVED,
+    }),
+    MetricType.CUSTOM_UNRESOLVED: frozenset({AggregationMethod.UNRESOLVED}),
+    MetricType.FINANCIAL_PARAMETER: frozenset({AggregationMethod.NO_AGGREGATION}),
+}
 
 
 class ConstraintOperator(str, Enum):
@@ -230,8 +261,8 @@ class MeasurementWindow(FrozenModel):
             raise ValueError("anchored intervals require start, end and completion rule")
         if self.kind == "duration" and not (self.duration_days and self.start_anchor and self.completion_rule):
             raise ValueError("duration windows require days, start anchor and completion rule")
-        if self.kind == "not_applicable" and any((self.start_anchor, self.end_anchor, self.duration_days)):
-            raise ValueError("not_applicable windows cannot carry bounds")
+        if self.kind == "not_applicable" and any((self.start_anchor, self.end_anchor, self.duration_days, self.completion_rule)):
+            raise ValueError("not_applicable windows cannot carry bounds or a completion rule")
         return self
 
 
@@ -245,6 +276,8 @@ class SettlementRequirements(FrozenModel):
     def required_settlement_is_described(self) -> SettlementRequirements:
         if self.required and not (self.authoritative_field and self.completion_rule):
             raise ValueError("required settlement needs an authoritative field and completion rule")
+        if self.required and self.null_behavior == "not_applicable":
+            raise ValueError("required settlement cannot use not_applicable null behavior")
         if not self.required and self.null_behavior != "not_applicable":
             raise ValueError("settlement that is not required must use not_applicable null behavior")
         return self
@@ -351,6 +384,30 @@ class MetricSpec(FrozenModel):
         if self.metric_spec_id != expected_id:
             raise ValueError(f"metric_spec_id does not match stable identity; expected {expected_id}")
 
+        if self.aggregation_method not in _ALLOWED_AGGREGATIONS[self.metric_type]:
+            raise ValueError(
+                f"aggregation_method {self.aggregation_method.value!r} is incompatible with metric_type {self.metric_type.value!r}"
+            )
+        if self.aggregation_method == AggregationMethod.CUSTOM and not self.formula_reference:
+            raise ValueError("custom aggregation requires formula_reference")
+        if self.metric_type == MetricType.CUSTOM_UNRESOLVED and self.execution_readiness == ExecutionReadiness.APPROVED_FOR_CALCULATION:
+            raise ValueError("custom_unresolved cannot be approved for calculation")
+        if (
+            self.formula_provenance == FormulaProvenance.UNRESOLVED
+            and self.execution_readiness == ExecutionReadiness.REQUIRES_SOURCE_LINKAGE
+        ):
+            raise ValueError("unresolved formula cannot use requires_source_linkage")
+        if (
+            self.execution_readiness == ExecutionReadiness.APPROVED_FOR_CALCULATION
+            and self.metric_role in {"primary", "secondary_constraint", "experiment_endpoint"}
+            and self.population_classification in {
+                PopulationClassification.UNRESOLVED,
+                PopulationClassification.DIAGNOSTIC_ONLY,
+                PopulationClassification.NOT_APPLICABLE,
+            }
+        ):
+            raise ValueError("approved outcome endpoints need a resolved, non-diagnostic population")
+
         if self.metric_role != "financial_parameter" and self.formula_provenance is None:
             raise ValueError("metric results require formula_provenance")
         if self.formula_provenance == FormulaProvenance.UNRESOLVED:
@@ -429,6 +486,11 @@ class MetricSpec(FrozenModel):
                     raise ValueError("approved metrics need accepted measurement definitions")
                 if self.measurement_window is None or self.measurement_window.kind == "unresolved":
                     raise ValueError("approved metrics need an explicit, resolved measurement window")
+                if (
+                    self.metric_role in {"primary", "secondary_constraint", "experiment_endpoint"}
+                    and self.measurement_window.kind == "not_applicable"
+                ):
+                    raise ValueError("approved temporal metrics require an applicable measurement window")
                 if self.settlement_requirements.required and not self.settlement_requirements.completion_rule:
                     raise ValueError("approved metrics need a settlement completion rule")
         return self
@@ -464,6 +526,13 @@ class OutcomeMetricSpec(MetricSpec):
                 raise ValueError("approved unique-count specs need a deduplication key")
             if self.metric_type == MetricType.COST_PER_OUTCOME and not self.deduplication_key:
                 raise ValueError("approved cost-per-outcome specs need a denominator deduplication key")
+            if self.metric_type == MetricType.NET_FULFILLED_UNITS and not self.numerator_definition:
+                raise ValueError("approved net-fulfilled-units specs need an explicit qualifying-unit numerator")
+            if self.metric_type == MetricType.NET_CONTRIBUTION:
+                if not self.numerator_definition:
+                    raise ValueError("approved net_contribution needs an explicit component definition")
+                if not (self.financial_adjustments or self.formula_reference):
+                    raise ValueError("approved net_contribution needs typed adjustments or a normative formula reference")
         return self
 
 
@@ -491,6 +560,36 @@ class SecondaryConstraintSpec(MetricSpec):
                 raise ValueError("approved secondary ratios need an explicit aggregation/deduplication key")
             if not self.settlement_requirements.required:
                 raise ValueError("approved secondary constraints need an explicit settlement requirement")
+            if self.attribution_requirements is None:
+                raise ValueError("approved secondary constraints need an explicit attribution requirement")
+            if not any(selector.required_filters for selector in self.eligible_evidence_sources):
+                raise ValueError("approved secondary constraints need explicit cohort/evidence filters")
+        for constraint in self.constraints:
+            operator_refs = [
+                ref for ref in constraint.source_references
+                if isinstance(ref, CSVFieldReference) and ref.field_name.lower().endswith("operator")
+            ]
+            limit_refs = [
+                ref for ref in constraint.source_references
+                if isinstance(ref, CSVFieldReference) and "limit" in ref.field_name.lower()
+            ]
+            for ref in operator_refs:
+                if ref.expected_value != constraint.operator.value:
+                    raise ValueError("constraint operator does not match its CSV source")
+            for ref in limit_refs:
+                try:
+                    source_limit = Decimal(ref.expected_value)
+                except InvalidOperation as exc:
+                    raise ValueError("constraint limit source is not numeric") from exc
+                if source_limit != constraint.limit:
+                    raise ValueError("constraint limit does not match its CSV source")
+                if ref.field_name.lower().endswith("_pct") and constraint.unit.lower() not in {"percent", "%"}:
+                    raise ValueError("percentage limit source requires a percent constraint unit")
+            if self.execution_readiness == ExecutionReadiness.APPROVED_FOR_CALCULATION:
+                operator_rows = {(ref.path, ref.row_key_field, ref.row_key) for ref in operator_refs}
+                limit_rows = {(ref.path, ref.row_key_field, ref.row_key) for ref in limit_refs}
+                if not operator_refs or not limit_refs or not operator_rows.intersection(limit_rows):
+                    raise ValueError("approved constraints need operator and limit CSV fields from the same request row")
         return self
 
 
@@ -507,14 +606,26 @@ class DiagnosticMetricSpec(MetricSpec):
         if self.is_objective:
             if self.promotion_reference is None:
                 raise ValueError("a diagnostic promoted to objective needs a request source reference")
+            if not self.objective:
+                raise ValueError("a promoted diagnostic needs an objective identifier")
             if self.population_classification == PopulationClassification.DIAGNOSTIC_ONLY:
                 raise ValueError("a request-promoted diagnostic cannot remain diagnostic_only")
+            if (
+                self.execution_readiness == ExecutionReadiness.APPROVED_FOR_CALCULATION
+                and self.population_classification in {
+                    PopulationClassification.UNRESOLVED,
+                    PopulationClassification.NOT_APPLICABLE,
+                }
+            ):
+                raise ValueError("an approved promoted diagnostic needs a resolved population")
         elif self.population_classification != PopulationClassification.DIAGNOSTIC_ONLY:
             raise ValueError("non-objective diagnostics must use diagnostic_only population classification")
+        elif self.objective is not None or self.success_event is not None:
+            raise ValueError("non-objective diagnostics cannot carry primary objective/event identity")
         if not self.is_objective and not self.comparability_requirements.caveat:
             raise ValueError("diagnostic-only metrics need an explicit comparability caveat")
-        if self.objective is not None or self.secondary_metric is not None:
-            raise ValueError("diagnostic identity must not be merged with primary or secondary identity")
+        if self.secondary_metric is not None:
+            raise ValueError("diagnostic identity cannot be merged with a secondary metric")
         return self
 
 
@@ -545,6 +656,8 @@ class FinancialParameterSpec(MetricSpec):
             raise ValueError("financial parameters are values, not executable metric results")
         if self.parameter_scope == "request" and not self.case_id:
             raise ValueError("request-scoped financial parameters require case_id")
+        if self.parameter_scope == "campaign" and self.case_id is not None:
+            raise ValueError("campaign-scoped parameter cannot carry case_id")
         if any((self.objective, self.success_event, self.secondary_metric, self.formula_expression, self.formula_reference)):
             raise ValueError("financial parameters cannot carry metric formulas or metric identity fields")
         if self.numerator_definition is not None or self.denominator_definition is not None:
@@ -574,6 +687,16 @@ class ExperimentMetricSpec(MetricSpec):
             raise ValueError("a primary experiment endpoint needs its objective")
         if self.secondary_metric is not None and (self.objective is not None or self.success_event is not None):
             raise ValueError("a secondary experiment endpoint cannot carry primary objective fields")
+        matches_source = any(
+            isinstance(ref, SQLiteRecordReference)
+            and ref.table == "ab_tests"
+            and {key.field: key.value for key in ref.record_key}.get("comparison_id") == self.comparison_id
+            and {key.field: key.value for key in ref.record_key}.get("arm_id") == self.arm_id
+            and {key.field: key.value for key in ref.record_key}.get("delivery_id") == self.delivery_id
+            for ref in self.source_references
+        )
+        if not matches_source:
+            raise ValueError("experiment context does not match a cited ab_tests row")
         return self
 
 
@@ -616,8 +739,8 @@ class MetricRegistry(FrozenModel):
                 endpoint = by_id.get(spec.endpoint_metric_spec_id)
                 if endpoint is None:
                     raise ValueError(f"experiment endpoint references missing metric spec {spec.endpoint_metric_spec_id}")
-                if isinstance(endpoint, FinancialParameterSpec) or isinstance(endpoint, ExperimentMetricSpec):
-                    raise ValueError("experiment endpoint must reference an outcome, secondary or diagnostic spec")
+                if not isinstance(endpoint, (OutcomeMetricSpec, SecondaryConstraintSpec)):
+                    raise ValueError("experiment endpoint must reference an outcome or secondary specification")
                 if endpoint.campaign_id != spec.campaign_id or endpoint.metric_type != spec.metric_type:
                     raise ValueError("experiment endpoint campaign and metric_type must match its endpoint spec")
                 if (
@@ -626,4 +749,9 @@ class MetricRegistry(FrozenModel):
                     or endpoint.secondary_metric != spec.secondary_metric
                 ):
                     raise ValueError("experiment endpoint identity must match its referenced endpoint spec")
+                if (
+                    spec.execution_readiness == ExecutionReadiness.APPROVED_FOR_CALCULATION
+                    and endpoint.execution_readiness != ExecutionReadiness.APPROVED_FOR_CALCULATION
+                ):
+                    raise ValueError("experiment spec cannot be calculation-ready while its endpoint is blocked")
         return self

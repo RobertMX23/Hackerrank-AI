@@ -8,10 +8,10 @@ Status: infrastructure and representative fixtures only. No metric values are ca
 |---|---|
 | `code/metric_registry/models.py` | Frozen, strict Pydantic models; common fields, typed source references, five discriminated metric variants and registry integrity gates. |
 | `code/metric_registry/identifiers.py` | Canonical structured identity documents and deterministic SHA-256 specification IDs. |
-| `code/metric_registry/source_validation.py` | Read-only checks for repository-relative citations, request quote spans, CSV row/field values, SQLite row keys and evidence table/column selectors. |
-| `code/metric_registry/registry.py` | Schema-version checks, JSON loading, canonical serialization and atomic, released-version-safe storage. |
+| `code/metric_registry/source_validation.py` | Read-only checks for repository-relative citations, request quote spans, structurally valid CSV row/field values, SQLite row keys and evidence table/column selectors. |
+| `code/metric_registry/registry.py` | Schema-version checks, JSON loading, canonical serialization and atomic, locked, released-version-safe storage. |
 | `code/metric_registry/fixtures/registry-v1.0.0.json` | Seven explicitly non-executable examples spanning each requested specification role. |
-| `code/tests/test_metric_registry.py` | Registry model, lineage, serialization, version and no-side-effect regression tests. |
+| `code/tests/test_metric_registry.py`, `code/tests/test_metric_registry_audit.py` | Registry model, lineage, adversarial validation, serialization, version/concurrency and no-side-effect regression tests. |
 
 Pydantic 2 was already installed in the environment, so no package dependency was added. The project has no dependency manifest or configured type checker/linter/test configuration. Python 3.11 is used by the existing suite.
 
@@ -39,7 +39,7 @@ Three independent fields are retained:
 | `population_classification` | `source_explicit`, `derived_under_contract_candidate`, `unresolved`, `diagnostic_only`, `not_applicable` | How the population plan classifies the metric role. |
 | `execution_readiness` | `blocked`, `requires_source_linkage`, `requires_contract_approval`, `approved_for_calculation` | Whether later calculation gates have passed. |
 
-The names are intentionally not interchangeable. In particular, a derivation candidate has unresolved formula provenance until an approved, versioned derivation reference is present. A source-explicit formula can remain blocked for source linkage, attribution, measurement-definition, window, settlement, aggregation or deduplication reasons. A record becomes approved only after its formula, source approvals, selectors and required family fields validate. Approved primary outcomes also require explicit attribution, measurement-definition and settlement requirements; approved secondary constraints require settlement requirements. Formula strings are serialized as data and are never evaluated here.
+The names are intentionally not interchangeable. In particular, a derivation candidate has unresolved formula provenance until an approved, versioned derivation reference is present. A source-explicit formula can remain blocked for source linkage, attribution, measurement-definition, window, settlement, aggregation or deduplication reasons. A record becomes approved only after its formula, source approvals, selectors and required family fields validate. Approved primary outcomes require explicit attribution, measurement-definition and settlement requirements, a resolved non-diagnostic population, and family-specific numerator/deduplication semantics. Approved secondary constraints require an explicit attribution decision, cohort/evidence filters, sourced operator and limit values from the same request row, numerator/denominator definitions, deduplication and settlement requirements. An approved experiment endpoint cannot outpace its approved primary/secondary definition. A promoted diagnostic needs a concrete objective and request citation; if approved as an objective it also needs a resolved population. These gates validate specification readiness only; they do not create or confirm evidence results. Formula strings are serialized as data and are never evaluated here.
 
 The existing Phase 2B `settles_on` policy is not changed. The fixture reflects it as a required, authoritative outcome/secondary settlement field and preserves unknown settlement as a blocker. A/B and video source records remain design/diagnostic references; neither establishes a settled primary outcome.
 
@@ -49,10 +49,10 @@ Typed reference forms cover campaign brief sections and optional exact quotes, e
 
 `load_registry` reads UTF-8 JSON and rejects malformed JSON, unsupported schema versions, unknown fields, invalid role variants, duplicate IDs and broken experiment endpoint references. With source validation enabled (the default), it additionally:
 
-1. Resolves POSIX repository-relative paths and refuses traversal or paths outside the repository.
+1. Resolves existing POSIX repository-relative files, refuses traversal, Windows drive/absolute paths and paths outside the repository (including symlink escapes where the filesystem allows link creation).
 2. Checks brief/contract headings and keeps brief quotes inside the cited section.
 3. Checks request spans against the exact question text and rejects ambiguous request IDs.
-4. Checks CSV row keys and field values, rejecting missing or ambiguous rows.
+4. Parses UTF-8 CSV strictly, rejects duplicate/empty headers and ragged rows, then checks row keys and field values, rejecting missing or ambiguous rows.
 5. Opens SQLite databases with a read-only URI, validates each cited key as exactly one row, and checks every declared evidence table/column selector against its schema.
 
 This validation proves that a citation resolves; it does not prove a join, metric population, formula interpretation, campaign eligibility or evidence sufficiency. Those remain human/contract gates. Selectors list individual source tables and fields; they do not encode or execute SQL joins.
@@ -61,7 +61,7 @@ This validation proves that a citation resolves; it does not prove a join, metri
 
 Specification IDs use canonical UTF-8 JSON with explicit field boundaries and SHA-256. The identity document includes identity-format version, metric role, metric type, role-appropriate identity fields, and `specification_version`. It does not use ambiguous concatenation or include request budget/threshold values as metric identity. Request-level financial parameters include scope and case identity so they remain distinct from campaign parameters. Different roles have distinct ID prefixes and identity documents.
 
-Registry JSON uses schema version `1.0.0`; each registry and spec records an explicit semantic version. Serialization sorts specifications and set-like references/records by canonical JSON. `save_registry` writes atomically and refuses to replace different content once the existing version is marked released. A semantic change to a released registry requires a new registry version; a changed spec meaning also requires a bumped specification version under the contract. Only schema `1.0.0` is currently accepted.
+Registry JSON uses schema version `1.0.0`; each registry and spec records an explicit semantic version. Serialization sorts specifications and set-like references/records by canonical JSON, preserves Unicode, and preserves ordered experiment `changed_elements`. `save_registry` serializes same-target writers with a process-local thread lock and an OS file lock, writes atomically, and refuses to replace different content once the existing version is marked released. A semantic change to a released registry requires a new registry version; a changed spec meaning also requires a bumped specification version under the contract. Only schema `1.0.0` is currently accepted. Locking was exercised with concurrent threads and separate writer processes on the audit runtime; guarantees still depend on the host filesystem honoring the platform lock and atomic-replace primitives.
 
 ## Representative fixture inventory
 
@@ -86,3 +86,8 @@ References use original source identifiers. The example request constraint is at
 - The source validator verifies resolvable citations and table schemas, but does not validate join semantics or campaign-level business meaning.
 - Source-explicit formula text is evidence of a stated formula core, not automatic approval. The source-backed fixtures remain blocked where key evidence gates are unresolved.
 - Registry data format migrations beyond schema `1.0.0`, external approval workflows and a production registry release process are not implemented.
+- Identity format version 1 omits the secondary metric `unit`, financial parameter `currency`, and experiment endpoint `delivery_id`. Adversarial tests confirm collisions when only those fields change. Correcting these identities requires a versioned identity/release change; the audit does not silently change the current identity contract.
+- `DerivationRuleReference.approved` is a registry assertion backed by a generic contract-document citation, not a verifiable human approval attestation. There is no signer/authority or attestation schema.
+- The family-level aggregation compatibility table rejects obvious mismatches but cannot prove that a particular aggregation is valid for a campaign's snapshot, population, deduplication and window semantics.
+- CSV and SQLite validation proves structural/source-record resolution only. It does not establish business semantics, join correctness, report snapshot behavior or source authenticity.
+- The symlink-escape regression test was skipped on the Windows audit runtime because creating symlinks required unavailable privileges; the implementation resolves and containment-checks the path, but this runtime could not exercise that branch end to end.
